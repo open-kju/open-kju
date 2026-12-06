@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="theme-color" content="#080b0e" />
+    <title>OPEN KJU · 김정은 공개활동 추적</title>
+    <meta name="description" content="공개 자료로 추적하는 김정은 공개활동 지도. 마지막 식별 후 경과일, 14년간의 이동 경로 타임랩스, 수행원과 잠행 분석." />
+    <link rel="canonical" href="%VITE_SITE_URL%/" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="OPEN KJU" />
+    <meta property="og:url" content="%VITE_SITE_URL%/" />
+    <meta property="og:title" content="OPEN KJU · 김정은 공개활동 추적" />
+    <meta property="og:description" content="마지막 식별 후 며칠째인가. 2012년부터의 공개활동 1,800여 건을 지도와 타임랩스로." />
+    <meta property="og:image" content="%VITE_SITE_URL%/og.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="OPEN KJU · Tracking Kim Jong Un's public appearances" />
+    <meta name="twitter:description" content="Days since last seen, 14 years of movements as a timelapse, companions and absence analysis. Built on public data." />
+    <meta name="twitter:image" content="%VITE_SITE_URL%/og.png" />
+  </head>
+  <body>
+    <div id="app" data-tab="recent">
+      <header id="statusbar"></header>
+      <aside id="sidebar"></aside>
+      <main id="map"><div id="map-canvas"></div><div id="hud" hidden></div></main>
+      <aside id="inspector"></aside>
+      <section id="timeline"></section>
+      <section id="panels">
+        <div class="panel" id="panel-recent"></div>
+        <div class="panel" id="panel-persons"></div>
+        <div class="panel" id="panel-gaps"></div>
+      </section>
+      <nav id="tabs">
+        <button data-tab="recent" class="on">활동</button>
+        <button data-tab="persons">수행원</button>
+        <button data-tab="gaps">잠행</button>
+        <button data-tab="filter">필터</button>
+      </nav>
+    </div>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

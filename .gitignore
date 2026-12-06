@@ -1,0 +1,17 @@
+node_modules
+dist
+.DS_Store
+.vercel
+.env.local
+
+# 수집한 원자료와 그 파생물은 저장소에 넣지 않는다 (npm run seed 로 다시 만든다)
+data/raw
+data/*.db
+data/*.db-*
+data/gazetteer.portal.json
+data/geocode-misses.txt
+data/coord-check.json
+data/daily.log
+public/data
+public/og.png
+
