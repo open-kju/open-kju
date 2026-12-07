@@ -1,0 +1,4 @@
+{
+  "_note": "활동별 기여자 기록. 키는 활동 id(data/events 의 id). place: 확인된 장소 이름(data/gazetteer.manual.json 또는 포털 지명 사전에 있는 이름), note: 배경 설명, sources: 근거 링크, by: 기여자. 작성법은 CONTRIBUTING.md 참고.",
+  "events": {}
+}

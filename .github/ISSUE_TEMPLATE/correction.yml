@@ -1,0 +1,24 @@
+name: "Correction · 오류 정정"
+description: "A record, category or location shown in the app is wrong · 앱에 표시된 기록·분류·위치가 틀렸습니다"
+labels: ["correction"]
+body:
+  - type: input
+    id: event
+    attributes:
+      label: "Event link or id · 활동 링크 또는 id"
+      description: "Select the event in the app and paste the URL · 앱에서 활동을 선택한 뒤 주소를 붙여 넣으세요"
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: "What is wrong, and what is correct · 무엇이 틀렸고 무엇이 맞는지"
+    validations:
+      required: true
+  - type: textarea
+    id: source
+    attributes:
+      label: "Source · 근거"
+      description: "A public link · 공개 링크"
+    validations:
+      required: true

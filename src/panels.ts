@@ -171,6 +171,7 @@ export function renderInspector(el: HTMLElement, store: Store): void {
             : `<span class="dim">${t('f.unlocated')}</span>`
         }</dd>
         ${e.pl ? `<dt>${t('f.placeRaw')}</dt><dd>${esc(e.pl)}</dd>` : ''}
+        ${e.n ? `<dt>${t('f.note')}</dt><dd>${esc(e.n)}${(e.ns ?? []).filter((u) => /^https?:\/\//.test(u)).map((u, i) => ` <a href="${esc(u)}" target="_blank" rel="noopener">${t('f.noteSource')} ${i + 1}</a>`).join('')}</dd>` : ''}
       </dl>
       ${e.p.length ? `<div class="sub">${t('insp.companions', { n: e.p.length })}</div><div class="chips">${e.p.map((i) => `<span class="chip" data-person="${i}">${esc(store.snapshot.persons[i])}</span>`).join('')}</div>` : ''}
       ${e.d ? `<div class="sub">${t('insp.body')}</div><pre class="detail">${esc(e.d)}</pre>` : ''}

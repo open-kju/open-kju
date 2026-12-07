@@ -1,5 +1,5 @@
 // 공개활동의 제목·장소 원문을 지명 사전과 대조해 좌표를 붙인다.
-// 우선순위: ①상세의 △(장소) ②제목 속 시설명 ③행사 유형으로 추정 ④행정구역
+// 우선순위: ⓪기여자가 확인한 장소(data/event-notes.json) ①상세의 △(장소) ②제목 속 시설명 ③행사 유형으로 추정 ④행정구역
 //   node scripts/geocode.mjs [--report]   --report 는 매칭 실패 목록을 출력
 import fs from 'node:fs';
 import path from 'node:path';
@@ -26,6 +26,8 @@ export function fold(s) {
 // ── 사전 구성 ───────────────────────────────────────────
 const portal = JSON.parse(fs.readFileSync(path.join(ROOT, 'data', 'gazetteer.portal.json'), 'utf8'));
 const manual = JSON.parse(fs.readFileSync(path.join(ROOT, 'data', 'gazetteer.manual.json'), 'utf8')).places;
+// 기여자 기록: 활동별로 확인된 장소와 메모
+const notes = JSON.parse(fs.readFileSync(path.join(ROOT, 'data', 'event-notes.json'), 'utf8')).events;
 
 // 포털 분류코드 중 "시설"로 쓸 것 (자연지명·리동·교량·농경지 제외)
 const FACILITY_PREFIX = ['0201', '0202', '0203', '0205', '0301', '0303', '0304', '0305', '0306', '0401', '0402', '0404', '0405', '0406', '0407', '0408', '0409', '0411', '0412', '0413'];
@@ -94,8 +96,9 @@ const ref = (name) => {
   if (m) return { key: `m:${m.name}`, name: m.name, lat: m.lat, lng: m.lng, kind: m.kind, source: m.src ?? 'manual' };
   const g = portalByName.get(name);
   if (g) return { key: `p:${g.id}`, name: g.name, lat: g.lat, lng: g.lng, kind: 'site', source: 'portal' };
-  throw new Error(`추정 규칙이 참조하는 지명이 사전에 없음: ${name}`);
+  throw new Error(`지명이 사전에 없음: ${name} (data/gazetteer.manual.json 에 먼저 추가하세요)`);
 };
+const manualByAlias = new Map(manual.flatMap((p) => p.aliases.map((a) => [a, p.name])));
 const INFER = [
   [/금수산|태양궁전/, '금수산태양궁전'],
   [/최고인민회의/, '만수대의사당'],
@@ -119,20 +122,25 @@ db.exec(`
 const cols = db.prepare('PRAGMA table_info(events)').all().map((c) => c.name);
 if (!cols.includes('location_key')) {
   db.exec(`ALTER TABLE events ADD COLUMN location_key TEXT;
-           ALTER TABLE events ADD COLUMN loc_method TEXT;`); // place(장소 원문) | title(제목) | inferred(행사 유형 추정)
+           ALTER TABLE events ADD COLUMN loc_method TEXT;`); // community(기여자 확인) | place(장소 원문) | title(제목) | inferred(행사 유형 추정)
 }
 
 const events = db.prepare('SELECT id, title, place_raw FROM events').all();
 const upLoc = db.prepare('INSERT OR REPLACE INTO locations (key, name, lat, lng, kind, source) VALUES (?, ?, ?, ?, ?, ?)');
 const upEvent = db.prepare('UPDATE events SET location_key = ?, loc_method = ? WHERE id = ?');
 
-const stats = { place: 0, title: 0, inferred: 0, none: 0 };
+const stats = { community: 0, place: 0, title: 0, inferred: 0, none: 0 };
 const misses = [];
 db.exec('BEGIN; DELETE FROM locations;');
 for (const ev of events) {
   let loc = null;
   let method = null;
-  if (ev.place_raw) {
+  const confirmed = notes[ev.id]?.place;
+  if (confirmed) {
+    loc = ref(manualByAlias.get(confirmed) ?? confirmed);
+    method = 'community';
+  }
+  if (!loc && ev.place_raw) {
     loc = findIn(ev.place_raw);
     if (loc) method = 'place';
   }
@@ -140,7 +148,7 @@ for (const ev of events) {
     loc = findIn(ev.title);
     if (loc) method = 'title';
   }
-  if (!loc || loc.kind === 'area') {
+  if (method !== 'community' && (!loc || loc.kind === 'area')) {
     const rule = INFER.find(([re]) => re.test(ev.title));
     if (rule && !(loc && loc.kind === 'area' && loc.name !== '평양')) {
       loc = ref(rule[1]);
@@ -161,7 +169,7 @@ db.exec('COMMIT');
 
 const total = events.length;
 const pct = (n) => `${((n / total) * 100).toFixed(1)}%`;
-console.log(`전체 ${total}건 | 장소 원문 ${stats.place} · 제목 ${stats.title} · 유형 추정 ${stats.inferred} · 미확인 ${stats.none} (${pct(stats.none)})`);
+console.log(`전체 ${total}건 | 기여자 확인 ${stats.community} · 장소 원문 ${stats.place} · 제목 ${stats.title} · 유형 추정 ${stats.inferred} · 미확인 ${stats.none} (${pct(stats.none)})`);
 if (process.argv.includes('--report')) {
   fs.writeFileSync(path.join(ROOT, 'data', 'geocode-misses.txt'), misses.join('\n'));
   console.log(`미확인 목록 → data/geocode-misses.txt`);

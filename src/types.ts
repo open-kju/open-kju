@@ -1,6 +1,6 @@
 export type Category = 'military' | 'diplomacy' | 'politics' | 'economy' | 'society' | 'other';
 export type LocKind = 'site' | 'area' | 'foreign';
-export type LocMethod = 'place' | 'title' | 'inferred';
+export type LocMethod = 'community' | 'place' | 'title' | 'inferred';
 
 export interface RawEvent {
   id: string;
@@ -13,6 +13,8 @@ export interface RawEvent {
   lm: LocMethod | null;
   c: Category;
   p: number[];
+  n?: string; // 기여자 메모
+  ns?: string[]; // 메모의 근거 링크
 }
 
 export interface Loc {
@@ -49,4 +51,4 @@ export const CATEGORY_COLOR: Record<Category, string> = {
   other: '#7d8a96',
 };
 export const CATEGORIES = Object.keys(CATEGORY_COLOR) as Category[];
-export const METHODS: LocMethod[] = ['place', 'title', 'inferred'];
+export const METHODS: LocMethod[] = ['community', 'place', 'title', 'inferred'];

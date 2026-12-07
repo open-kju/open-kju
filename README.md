@@ -21,16 +21,16 @@ An open-source dashboard that tracks Kim Jong Un's **publicly reported** appeara
 
 ## Data
 
-No collected data is stored in this repository. The seed scripts fetch it from public sources and build everything locally.
+The records are in this repository, so a fresh clone works offline.
 
-| Source | Used for |
-|---|---|
-| Ministry of Unification (South Korea), North Korea Info Portal: public activity log | Events, dates, companions |
-| Ministry of Unification, North Korea Info Portal: map | Place names and coordinates (~45k) |
-| OpenStreetMap (© OpenStreetMap contributors, ODbL) | Cross-checking coordinates of sites missing from the portal |
-| Natural Earth (public domain) | Country outline in the share image |
+| Path | What | Source and terms |
+|---|---|---|
+| `data/events/<year>.json` | Every reported appearance: dates, title, body, companions. One record per line, stored exactly as published | Ministry of Unification (South Korea), North Korea Info Portal: public activity log. Non-commercial use, credit required, no alteration |
+| `data/gazetteer.portal.json` | ~45k place names with coordinates | Ministry of Unification, North Korea Info Portal: map. Same terms |
+| `data/gazetteer.manual.json` | Hand-maintained coordinates for sites the portal lacks. Entries with `"src": "osm"` were checked against OpenStreetMap, the rest are approximations | Contributors. ODbL 1.0 (© OpenStreetMap contributors for the OSM-derived part) |
+| `data/event-notes.json` | Per-event knowledge from contributors: confirmed place, background, sources | Contributors. ODbL 1.0 |
 
-Check the terms of each source before you redistribute anything built from it. `data/gazetteer.manual.json` is hand-maintained: entries with `"src": "osm"` were checked against OpenStreetMap, the rest are approximations.
+Natural Earth (public domain) provides the country outline in the share image. Full terms: [data/LICENSE.md](data/LICENSE.md).
 
 ## Run it
 
@@ -38,20 +38,27 @@ Requires Node.js 24+.
 
 ```bash
 npm install
-npm run seed     # first time: fetch events + gazetteer, geocode, export (a few minutes)
 npm run dev      # http://localhost:5173
 ```
 
-`npm run update` re-fetches the current year and rebuilds the snapshot and the share image.
+That is all. On first run the snapshot is built from the records in `data/`; no network access is needed.
 
-The portal may not be reachable from every network. If a fetch fails, the scripts stop without touching the previous snapshot.
+| Command | What it does |
+|---|---|
+| `npm run data` | Rebuild the snapshot from `data/` after you edit coordinates or notes |
+| `npm run update` | Fetch this year's records from the portal, then rebuild (also rewrites `data/events/`) |
+| `npm run seed` | Fetch everything from scratch, including the gazetteer (a few minutes) |
+
+The portal may not be reachable from every network. If a fetch fails, the scripts stop without touching the previous snapshot. You do not need the portal to run or contribute.
 
 ## How it works
 
 ```
-seed-activities.mjs ─┐
-seed-gazetteer.mjs  ─┼─> data/kju.db (SQLite) ─> geocode.mjs ─> export.mjs ─> public/data/snapshot.json ─> static SPA
-gazetteer.manual.json┘                                              og.mjs ─> public/og.png
+portal ─> seed-activities.mjs ─> data/events/*.json ─┐
+portal ─> seed-gazetteer.mjs ──> gazetteer.portal.json ┤
+contributors ─> gazetteer.manual.json, event-notes.json ┼─> geocode.mjs ─> export.mjs ─> public/data/snapshot.json ─> static SPA
+                                                        │                      og.mjs ─> public/og.png
+                       (SQLite data/kju.db is a local working copy, rebuilt from the files above)
 ```
 
 - **Frontend**: Vite, TypeScript, MapLibre GL. No framework, no backend. The site reads one static JSON file.
@@ -71,11 +78,16 @@ Any static host works: `npm run build` and serve `dist/`. Set `VITE_SITE_URL` (i
 
 ## Contributing
 
-The most useful contribution is **coordinates**: run `node scripts/geocode.mjs --report`, pick facilities from `data/geocode-misses.txt`, and add them to `data/gazetteer.manual.json` with a source. Corrections to existing coordinates are just as welcome.
+This repository is meant to be the place where what people know about these appearances gets collected. See [CONTRIBUTING.md](CONTRIBUTING.md).
+
+- **Coordinates**: 57% of events are not on the map yet. Add a facility to `data/gazetteer.manual.json` with a source, or fix one that is off.
+- **Event knowledge**: you know where an event actually took place, or what it was about? Add it to `data/event-notes.json` with a source.
+- **No code needed**: open an issue with the form and someone will add it.
 
 ## License
 
-MIT. See [LICENSE](LICENSE). Data from the sources above is not covered by this license.
+- **Code**: [PolyForm Noncommercial 1.0.0](LICENSE.md). Free for any non-commercial use; commercial use is not permitted.
+- **Data**: separate terms, see [data/LICENSE.md](data/LICENSE.md). Portal records are non-commercial, credit required, no alteration. Contributor records are ODbL 1.0.
 
 ---
 
@@ -90,6 +102,12 @@ OPEN KJU는 북한 매체가 **보도한** 김정은의 공개활동을 지도�
 
 **한계**: 실시간이 아니며 위치 서비스도 아닙니다. 지도에 표시되는 활동은 전체의 약 43%이고, 그중 일부는 행사 유형으로 추정한 위치입니다. 화면에는 항상 위치 근거와 좌표 출처가 표시됩니다. 분야는 제목 키워드 기반 자동 분류입니다.
 
-**데이터**: 수집한 자료는 저장소에 포함하지 않습니다. `npm run seed` 가 통일부 북한정보포털에서 공개활동과 지명 사전을 받아 로컬에서 만듭니다. 파생물을 재배포하기 전에 각 출처의 이용 조건을 확인하세요.
+**데이터**: 기록이 저장소에 들어 있어 클론하면 바로 실행됩니다. `npm install && npm run dev` 만 하면 `data/` 의 기록으로 스냅샷을 만들며 네트워크가 필요 없습니다. 공개활동(`data/events/`)과 지명 사전(`data/gazetteer.portal.json`)은 통일부 북한정보포털 자료로, 비영리 이용·출처 표시·내용 변경 금지 조건을 따릅니다. 좌표나 메모를 고친 뒤에는 `npm run data` 로 다시 만듭니다.
 
-**기여**: 좌표가 가장 필요합니다. `node scripts/geocode.mjs --report` 로 미매칭 목록을 뽑아 `data/gazetteer.manual.json` 에 출처와 함께 추가해 주세요.
+**기여**: 이 저장소는 김정은 공개활동에 대해 각자 아는 것을 모으는 곳입니다. 자세한 방법은 [CONTRIBUTING.md](CONTRIBUTING.md)에 있습니다.
+
+- **좌표**: 아직 지도에 올리지 못한 활동이 57%입니다. `data/gazetteer.manual.json` 에 시설 좌표를 출처와 함께 추가하거나 틀린 좌표를 고쳐 주세요.
+- **활동 지식**: 어떤 활동이 실제로 어디서 열렸는지, 어떤 맥락인지 안다면 `data/event-notes.json` 에 근거와 함께 적어 주세요.
+- **코드 없이**: 이슈 양식으로 제보하면 대신 반영합니다.
+
+**라이선스**: 코드는 [PolyForm Noncommercial 1.0.0](LICENSE.md)(비영리 이용만 허용), 데이터는 [data/LICENSE.md](data/LICENSE.md)의 조건을 따릅니다.

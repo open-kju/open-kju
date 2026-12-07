@@ -1,0 +1,34 @@
+name: "Coordinate · 좌표 제보"
+description: "Add a missing facility or fix a wrong position · 빠진 시설 좌표를 알려주거나 틀린 위치를 바로잡습니다"
+labels: ["coordinates"]
+body:
+  - type: input
+    id: name
+    attributes:
+      label: "Facility name · 시설 이름"
+      description: "As written in the event title, plus other spellings if any · 활동 제목에 나온 표기와 다른 표기"
+    validations:
+      required: true
+  - type: input
+    id: coords
+    attributes:
+      label: "Latitude, longitude · 위도, 경도"
+      placeholder: "39.0176, 125.7445"
+    validations:
+      required: true
+  - type: dropdown
+    id: confidence
+    attributes:
+      label: "How sure · 확실한 정도"
+      options:
+        - "Exact (building or site) · 정확 (건물·부지)"
+        - "Approximate (within a few km) · 근사 (수 km 이내)"
+    validations:
+      required: true
+  - type: textarea
+    id: source
+    attributes:
+      label: "How you located it · 확인 방법"
+      description: "A public link: OpenStreetMap, a published report, citable imagery · 공개 링크 (OpenStreetMap, 공개 보고서 등)"
+    validations:
+      required: true

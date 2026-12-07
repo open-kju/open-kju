@@ -4,11 +4,10 @@ dist
 .vercel
 .env.local
 
-# 수집한 원자료와 그 파생물은 저장소에 넣지 않는다 (npm run seed 로 다시 만든다)
+# 저장소에는 기록(data/events, 지명 사전)만 넣는다. 아래는 거기서 다시 만들 수 있는 사본·작업 파일
 data/raw
 data/*.db
 data/*.db-*
-data/gazetteer.portal.json
 data/geocode-misses.txt
 data/coord-check.json
 data/daily.log

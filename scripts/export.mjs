@@ -2,7 +2,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
-import { DB_PATH, OUT_DIR, ensureDirs } from './lib.mjs';
+import { ROOT, DB_PATH, OUT_DIR, ensureDirs } from './lib.mjs';
 
 // 제목 키워드 기반 자동 분류 (위에서부터 먼저 걸리는 것). 통일부 공식 분류가 아니다.
 const CATEGORIES = [
@@ -15,12 +15,14 @@ const CATEGORIES = [
 const classify = (title) => CATEGORIES.find(([, re]) => re.test(title))?.[0] ?? 'other';
 
 ensureDirs();
+// 기여자 메모(data/event-notes.json): 활동별 배경 설명과 근거 링크
+const notes = JSON.parse(fs.readFileSync(path.join(ROOT, 'data', 'event-notes.json'), 'utf8')).events;
 const db = new DatabaseSync(DB_PATH, { readOnly: true });
 
 const persons = db
   .prepare(
     `SELECT p.id, p.name, COUNT(*) AS n FROM persons p
-     JOIN event_persons ep ON ep.person_id = p.id GROUP BY p.id ORDER BY n DESC`,
+     JOIN event_persons ep ON ep.person_id = p.id GROUP BY p.id ORDER BY n DESC, p.name`,
   )
   .all();
 const personIndex = new Map(persons.map((p, i) => [p.id, i]));
@@ -45,10 +47,11 @@ const events = db
     lm: e.loc_method,
     c: classify(e.title),
     p: (links.get(e.id) ?? []).sort((a, b) => a - b),
+    ...(notes[e.id]?.note ? { n: notes[e.id].note, ns: notes[e.id].sources ?? [] } : {}),
   }));
 
 const locations = {};
-for (const l of db.prepare('SELECT key, name, lat, lng, kind, source FROM locations').all()) {
+for (const l of db.prepare('SELECT key, name, lat, lng, kind, source FROM locations ORDER BY key').all()) {
   locations[l.key] = { name: l.name, lat: l.lat, lng: l.lng, kind: l.kind, source: l.source };
 }
 

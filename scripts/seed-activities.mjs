@@ -1,11 +1,11 @@
-// 통일부 북한정보포털 "김정은 위원장 공개활동 동향"을 연도별로 수집해 SQLite에 적재한다.
+// 통일부 북한정보포털 "김정은 위원장 공개활동 동향"을 연도별로 수집해 SQLite에 적재하고 data/events 에 내보낸다.
 //   node scripts/seed-activities.mjs            전체 (지난 연도는 캐시 사용, 올해는 항상 새로 받음)
 //   node scripts/seed-activities.mjs --refresh  캐시 무시하고 전부 다시 받음
 import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
-import { DatabaseSync } from 'node:sqlite';
-import { RAW_DIR, DB_PATH, PORTAL, politeFetch, htmlToText, decodeEntities, ensureDirs } from './lib.mjs';
+import { RAW_DIR, DB_PATH, PORTAL, politeFetch, htmlToText, decodeEntities } from './lib.mjs';
+import { openDb, saveEvents, setMeta, dumpEvents } from './events.mjs';
 
 const FIRST_YEAR = 2011; // 2011-12-17 김정일 사망 이후부터
 const refresh = process.argv.includes('--refresh');
@@ -90,81 +90,16 @@ function parseYear(html) {
   return rows;
 }
 
-function openDb() {
-  const db = new DatabaseSync(DB_PATH);
-  db.exec(`
-    PRAGMA journal_mode = WAL;
-    CREATE TABLE IF NOT EXISTS events (
-      id TEXT PRIMARY KEY,
-      portal_id INTEGER,
-      report_date TEXT NOT NULL,     -- 북한 매체 보도일
-      event_date TEXT,               -- 실제 활동일 (상세에 명시된 경우만)
-      title TEXT NOT NULL,
-      detail TEXT,
-      place_raw TEXT,                -- 상세의 △(장소) 원문
-      source TEXT NOT NULL DEFAULT '통일부 북한정보포털',
-      source_url TEXT
-    );
-    CREATE TABLE IF NOT EXISTS persons (
-      id INTEGER PRIMARY KEY AUTOINCREMENT,
-      name TEXT NOT NULL UNIQUE,
-      portal_id INTEGER
-    );
-    CREATE TABLE IF NOT EXISTS event_persons (
-      event_id TEXT NOT NULL REFERENCES events(id) ON DELETE CASCADE,
-      person_id INTEGER NOT NULL REFERENCES persons(id),
-      role TEXT NOT NULL,            -- 'attendant'(포털 수행자 열) | 'companion'(상세 동행 필드)
-      PRIMARY KEY (event_id, person_id)
-    );
-    CREATE TABLE IF NOT EXISTS seed_meta (
-      key TEXT PRIMARY KEY,
-      fetched_at TEXT NOT NULL,
-      record_count INTEGER,
-      note TEXT
-    );
-    CREATE INDEX IF NOT EXISTS idx_events_report ON events(report_date);
-  `);
-  return db;
-}
-
-ensureDirs();
 const db = openDb();
-const insEvent = db.prepare(`
-  INSERT INTO events (id, portal_id, report_date, event_date, title, detail, place_raw, source_url)
-  VALUES (?, ?, ?, ?, ?, ?, ?, ?)
-  ON CONFLICT(id) DO UPDATE SET
-    report_date=excluded.report_date, event_date=excluded.event_date, title=excluded.title,
-    detail=excluded.detail, place_raw=excluded.place_raw`);
-const insPerson = db.prepare(
-  `INSERT INTO persons (name, portal_id) VALUES (?, ?)
-   ON CONFLICT(name) DO UPDATE SET portal_id = COALESCE(persons.portal_id, excluded.portal_id)`,
-);
-const getPerson = db.prepare('SELECT id FROM persons WHERE name = ?');
-const delLinks = db.prepare('DELETE FROM event_persons WHERE event_id = ?');
-const insLink = db.prepare('INSERT OR IGNORE INTO event_persons (event_id, person_id, role) VALUES (?, ?, ?)');
 
 let total = 0;
 for (let year = FIRST_YEAR; year <= thisYear; year++) {
   const rows = parseYear(await fetchYear(year));
-  db.exec('BEGIN');
-  for (const r of rows) {
-    insEvent.run(r.id, r.portalId, r.reportDate, r.eventDate, r.title, r.detail, r.place, `${PORTAL}/nkp/kje/view.do?menuId=ISSUE_0012`);
-    delLinks.run(r.id);
-    const link = (name, portalId, role) => {
-      if (!name) return;
-      insPerson.run(name, portalId);
-      insLink.run(r.id, getPerson.get(name).id, role);
-    };
-    for (const a of r.attendants) link(a.name, a.portalId, 'attendant');
-    for (const c of r.companions) link(c, null, 'companion');
-  }
-  db.exec('COMMIT');
+  saveEvents(db, rows);
   total += rows.length;
   console.log(`${year}: ${rows.length}건`);
 }
-db.prepare(
-  `INSERT INTO seed_meta (key, fetched_at, record_count, note) VALUES ('activities', ?, ?, ?)
-   ON CONFLICT(key) DO UPDATE SET fetched_at=excluded.fetched_at, record_count=excluded.record_count, note=excluded.note`,
-).run(new Date().toISOString(), total, '통일부 북한정보포털 김정은 위원장 공개활동 동향');
-console.log(`합계 ${total}건 → ${DB_PATH}`);
+setMeta(db, new Date().toISOString(), total);
+dumpEvents(db);
+console.log(`합계 ${total}건 → ${DB_PATH}, data/events`);
 db.close();

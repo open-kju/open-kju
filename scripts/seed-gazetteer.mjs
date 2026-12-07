@@ -57,5 +57,6 @@ const out = [...items.values()]
   })
   .sort((a, b) => a.id - b.id);
 
-fs.writeFileSync(OUT, JSON.stringify(out));
+// 한 줄에 한 건: 저장소에서 diff 로 읽을 수 있게
+fs.writeFileSync(OUT, `[\n${out.map((o) => JSON.stringify(o)).join(',\n')}\n]\n`);
 console.log(`\n${out.length}건 저장 → ${OUT}`);

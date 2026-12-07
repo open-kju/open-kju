@@ -5,7 +5,9 @@
   "type": "module",
   "description": "Open-source tracker of Kim Jong Un's public appearances, built on public data",
   "scripts": {
+    "predev": "node scripts/ensure-data.mjs",
     "dev": "vite",
+    "prebuild": "node scripts/ensure-data.mjs",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
     "typecheck": "tsc --noEmit",
@@ -13,8 +15,10 @@
     "seed:gazetteer": "node scripts/seed-gazetteer.mjs",
     "geocode": "node scripts/geocode.mjs",
     "export": "node scripts/export.mjs",
+    "data": "node scripts/events.mjs load && npm run geocode && npm run export",
     "seed": "npm run seed:activities && npm run seed:gazetteer && npm run geocode && npm run export && npm run og",
     "update": "npm run seed:activities && npm run geocode && npm run export && npm run og",
+    "icon": "node scripts/icon.mjs",
     "og": "node --env-file-if-exists=.env.local scripts/og.mjs",
     "deploy": "vercel deploy --prod --yes"
   },
@@ -27,5 +31,5 @@
     "typescript": "^7.0.2",
     "vite": "^8.4.1"
   },
-  "license": "MIT"
+  "license": "PolyForm-Noncommercial-1.0.0"
 }

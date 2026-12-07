@@ -1,0 +1,28 @@
+name: "Event knowledge · 활동 지식"
+description: "Where an event really took place, or background the record lacks · 활동이 실제로 열린 곳이나 기록에 없는 배경"
+labels: ["knowledge"]
+body:
+  - type: input
+    id: event
+    attributes:
+      label: "Event link or id · 활동 링크 또는 id"
+    validations:
+      required: true
+  - type: input
+    id: place
+    attributes:
+      label: "Confirmed place (optional) · 확인된 장소 (선택)"
+  - type: textarea
+    id: note
+    attributes:
+      label: "What you know · 알고 있는 내용"
+      description: "Short and factual · 짧게, 사실 위주로"
+    validations:
+      required: true
+  - type: textarea
+    id: source
+    attributes:
+      label: "Sources · 근거"
+      description: "Public links only. No leaked or private material · 공개 링크만. 유출·비공개 자료는 받지 않습니다"
+    validations:
+      required: true
